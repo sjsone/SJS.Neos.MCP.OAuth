@@ -58,6 +58,21 @@ class OAuthServerService
         return $settings['server'][$serverName]['oauth'] ?? [];
     }
 
+    /** @return array<string,mixed> */
+    public function getProtectedResourceMetadata(\Psr\Http\Message\ServerRequestInterface $request, string $serverName): array
+    {
+        $settings = $this->getSettingsForServer($serverName);
+        $baseUrl = $request->getUri()->getScheme() . '://' . $request->getUri()->getAuthority();
+        $resourcePath = '/mcp' . ($serverName === 'mcp' ? '' : '/' . \rawurlencode($serverName));
+
+        return [
+            'resource' => $baseUrl . $resourcePath,
+            'authorization_servers' => [$baseUrl],
+            'bearer_methods_supported' => ['header'],
+            'scopes_supported' => $settings['defaultScopes'] ?? \array_keys($settings['scopes'] ?? []),
+        ];
+    }
+
     /**
      * Create a ScopeRepository with scope definitions for a specific server.
      */
