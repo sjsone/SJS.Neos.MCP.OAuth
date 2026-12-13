@@ -8,6 +8,8 @@ privilegeTargets:
       matcher: 'method(SJS\Neos\MCP\OAuth\Controller\OAuthController->registerAction())'
     'SJS.Neos.MCP.OAuth:OAuthController.WellKnown':
       matcher: 'method(SJS\Neos\MCP\OAuth\Controller\OAuthController->wellKnownAction())'
+    'SJS.Neos.MCP.OAuth:OAuthController.ProtectedResource':
+      matcher: 'method(SJS\Neos\MCP\OAuth\Controller\OAuthController->protectedResourceAction())'
     'SJS.Neos.MCP.OAuth:OAuthClientModule':
       matcher: 'method(SJS\Neos\MCP\OAuth\Controller\Backend\OAuthClientController->(index|party|new|create|edit|update|delete|regenerateSecret|tokens|revokeToken|revokeAllTokens)Action())'
 
@@ -24,6 +26,8 @@ roles:
       - privilegeTarget: 'SJS.Neos.MCP.OAuth:OAuthController.Register'
         permission: GRANT
       - privilegeTarget: 'SJS.Neos.MCP.OAuth:OAuthController.WellKnown'
+        permission: GRANT
+      - privilegeTarget: 'SJS.Neos.MCP.OAuth:OAuthController.ProtectedResource'
         permission: GRANT
 
   'Neos.Neos:AbstractEditor':

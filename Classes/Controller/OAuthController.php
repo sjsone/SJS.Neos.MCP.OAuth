@@ -242,6 +242,22 @@ class OAuthController extends ActionController
         return \json_encode($metadata, JSON_UNESCAPED_SLASHES);
     }
 
+    public function protectedResourceAction(string $serverName = 'mcp'): string
+    {
+        if ($this->oauthServerService->getSettingsForServer($serverName) === []) {
+            $this->throwStatus(404, 'No OAuth configuration for this MCP server.');
+        }
+
+        $metadata = $this->oauthServerService->getProtectedResourceMetadata(
+            $this->request->getHttpRequest(),
+            $serverName
+        );
+        $this->response->setContentType('application/json');
+        $this->response->setHttpHeader('Cache-Control', 'public, max-age=3600');
+
+        return \json_encode($metadata, JSON_UNESCAPED_SLASHES);
+    }
+
     /**
      * Auto-register an OAuth client on-the-fly if it doesn't exist yet.
      *

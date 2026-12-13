@@ -2,6 +2,26 @@
 # OAuth2 Authorization Server Endpoints
 #
 
+- name: 'OAuth Protected Resource'
+  uriPattern: '.well-known/oauth-protected-resource/mcp(/{serverName})'
+  defaults:
+    '@package': 'SJS.Neos.MCP.OAuth'
+    '@controller': 'OAuth'
+    '@action': 'protectedResource'
+    '@format': 'json'
+    serverName: 'mcp'
+  httpMethods: ['GET']
+
+- name: 'OAuth Protected Resource Root'
+  uriPattern: '.well-known/oauth-protected-resource'
+  defaults:
+    '@package': 'SJS.Neos.MCP.OAuth'
+    '@controller': 'OAuth'
+    '@action': 'protectedResource'
+    '@format': 'json'
+    serverName: 'mcp'
+  httpMethods: ['GET']
+
 - name: 'OAuth Token'
   uriPattern: 'oauth/mcp/token'
   defaults:
