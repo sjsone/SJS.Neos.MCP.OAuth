@@ -63,33 +63,34 @@ prototype(SJS.Neos.MCP.OAuth:Module.Component.OAuthClient.ClientRow) < prototype
                         <i class="fas fa-trash icon-white"></i>
                     </button>
                 </div>
+
+                <SJS.Neos.MCP.OAuth:Module.Component.OAuthClient.ConfirmModal
+                    modalId={private.regenerateSecretModalId}
+                    header={'Regenerate the secret for "' + props.entry.client.name + '"? The old secret will stop working.'}
+                    confirmLabel="Regenerate"
+                    confirmButtonClass="neos-button neos-button-warning"
+                    action="regenerateSecret"
+                    arguments={{client: props.entry.client}}
+                />
+                <SJS.Neos.MCP.OAuth:Module.Component.OAuthClient.ConfirmModal
+                    @if.hasTokens={private.hasTokens}
+                    modalId={private.revokeAllTokensModalId}
+                    header={'Revoke ALL tokens for "' + props.entry.client.name + '"? Active connections will break.'}
+                    confirmLabel="Revoke All"
+                    confirmButtonClass="neos-button neos-button-warning"
+                    action="revokeAllTokens"
+                    arguments={{client: props.entry.client}}
+                />
+                <SJS.Neos.MCP.OAuth:Module.Component.OAuthClient.ConfirmModal
+                    modalId={private.deleteModalId}
+                    header={'Delete "' + props.entry.client.name + '" and all its tokens? This cannot be undone.'}
+                    confirmLabel="Delete"
+                    confirmButtonClass="neos-button neos-button-danger"
+                    action="delete"
+                    arguments={{client: props.entry.client}}
+                />
             </td>
         </tr>
 
-        <SJS.Neos.MCP.OAuth:Module.Component.OAuthClient.ConfirmModal
-            modalId={private.regenerateSecretModalId}
-            header={'Regenerate the secret for "' + props.entry.client.name + '"? The old secret will stop working.'}
-            confirmLabel="Regenerate"
-            confirmButtonClass="neos-button neos-button-warning"
-            action="regenerateSecret"
-            arguments={{client: props.entry.client}}
-        />
-        <SJS.Neos.MCP.OAuth:Module.Component.OAuthClient.ConfirmModal
-            @if.hasTokens={private.hasTokens}
-            modalId={private.revokeAllTokensModalId}
-            header={'Revoke ALL tokens for "' + props.entry.client.name + '"? Active connections will break.'}
-            confirmLabel="Revoke All"
-            confirmButtonClass="neos-button neos-button-warning"
-            action="revokeAllTokens"
-            arguments={{client: props.entry.client}}
-        />
-        <SJS.Neos.MCP.OAuth:Module.Component.OAuthClient.ConfirmModal
-            modalId={private.deleteModalId}
-            header={'Delete "' + props.entry.client.name + '" and all its tokens? This cannot be undone.'}
-            confirmLabel="Delete"
-            confirmButtonClass="neos-button neos-button-danger"
-            action="delete"
-            arguments={{client: props.entry.client}}
-        />
     `
 }
