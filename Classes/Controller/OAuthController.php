@@ -214,7 +214,7 @@ class OAuthController extends ActionController
         $serverName = $this->oauthServerService->detectServerNameFromRequest($psrRequest);
         $settings = $this->oauthServerService->getSettingsForServer($serverName);
 
-        $baseUrl = \rtrim($this->request->getHttpRequest()->getUri()->getScheme() . '://' . $this->request->getHttpRequest()->getUri()->getHost(), '/');
+        $baseUrl = $psrRequest->getUri()->getScheme() . '://' . $psrRequest->getUri()->getAuthority();
 
         $scopesSupported = [];
         foreach (($settings['scopes'] ?? []) as $scopeId => $scopeDescription) {
