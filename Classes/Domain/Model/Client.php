@@ -51,7 +51,7 @@ class Client
     protected array $grants = ['authorization_code', 'refresh_token'];
 
     /**
-     * @ORM\Column(type="simple_array")
+     * @ORM\Column(type="simple_array", nullable=true)
      * @var array<string>
      */
     protected array $scopes = [];

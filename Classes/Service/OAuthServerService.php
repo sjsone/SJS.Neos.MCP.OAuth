@@ -119,6 +119,7 @@ class OAuthServerService
                 $privateKey,
                 $encryptionKey
             );
+            $server->setDefaultScope(\implode(' ', $settings['defaultScopes'] ?? []));
 
             $accessTokenTTL = new DateInterval($settings['accessTokenTTL'] ?? 'PT1H');
             $refreshTokenTTL = new DateInterval($settings['refreshTokenTTL'] ?? 'P30D');

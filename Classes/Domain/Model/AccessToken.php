@@ -38,7 +38,7 @@ class AccessToken
     protected ?string $userIdentifier = null;
 
     /**
-     * @ORM\Column(type="simple_array")
+     * @ORM\Column(type="simple_array", nullable=true)
      * @var array<string>
      */
     protected array $scopes = [];
