@@ -23,7 +23,7 @@ use Neos\Flow\Session\SessionInterface;
 #[Flow\Scope('singleton')]
 class LoginRedirectAspect
 {
-    #[Flow\Inject]
+    #[Flow\Inject(lazy: false)]
     protected SessionInterface $session;
 
     /**
