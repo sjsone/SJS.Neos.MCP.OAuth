@@ -17,11 +17,15 @@ use SJS\Neos\MCP\OAuth\Domain\Model\Client;
 use SJS\Neos\MCP\OAuth\Domain\Repository\ClientRepository;
 use SJS\Neos\MCP\OAuth\Domain\ValueObject\LeagueUser;
 use SJS\Neos\MCP\OAuth\Service\OAuthServerService;
+use SJS\Neos\MCP\OAuth\Service\ScopeService;
 
 class OAuthController extends ActionController
 {
     #[Flow\Inject]
     protected OAuthServerService $oauthServerService;
+
+    #[Flow\Inject]
+    protected ScopeService $scopeService;
 
     #[Flow\Inject]
     protected SecurityContext $securityContext;
@@ -79,11 +83,9 @@ class OAuthController extends ActionController
         // Auto-register the client if it doesn't exist yet.
         // This allows MCP clients to skip the explicit registration step
         // when enableAutomaticClientRegistration is enabled.
-        $this->autoRegisterClientIfMissing($psrRequest, $serverName, $settings);
-
-        $server = $this->oauthServerService->getAuthorizationServer($serverName);
-
         try {
+            $this->autoRegisterClientIfMissing($psrRequest, $serverName, $settings);
+            $server = $this->oauthServerService->getAuthorizationServer($serverName);
             $authRequest = $server->validateAuthorizationRequest($psrRequest);
 
             // Check session-level tokens directly rather than
@@ -98,7 +100,7 @@ class OAuthController extends ActionController
                 // Store the full OAuth authorize URI in the session so an AOP
                 // aspect can redirect back here after successful Neos login.
                 $authorizeUri = $this->request->getHttpRequest()->getUri();
-                $this->session->putData('SJS_Neos_MCP_OAuth_redirectUri', (string)$authorizeUri);
+                $this->session->putData('SJS_Neos_MCP_OAuth_redirectUri', (string) $authorizeUri);
                 $this->redirectToUri('/neos/login');
             }
 
@@ -174,13 +176,20 @@ class OAuthController extends ActionController
 
         $clientName = (string) ($data['client_name'] ?? 'Auto-registered MCP Client');
         $grants = $data['grant_types'] ?? $settings['defaultGrants'] ?? ['authorization_code', 'refresh_token'];
-        $scope = $data['scope'] ?? \implode(' ', $settings['defaultScopes'] ?? ['mcp/read', 'mcp/write']);
+        try {
+            $requestedScopes = $this->scopeService->resolveRegistrationScopes($data['scope'] ?? null, $settings);
+        } catch (OAuthServerException $exception) {
+            $response = $exception->generateHttpResponse(new Psr7Response());
+            $this->response->setStatusCode($response->getStatusCode());
+            $this->response->setContentType('application/json');
+            return (string) $response->getBody();
+        }
 
         $client = new Client();
         $client->setName($clientName);
         $client->setRedirectUris($redirectUris);
         $client->setGrants($grants);
-        $client->setScopes(\is_array($scope) ? $scope : \explode(' ', $scope));
+        $client->setScopes($requestedScopes);
 
         $rawSecret = Client::generateClientSecret();
         $client->setClientSecret($rawSecret);
@@ -197,7 +206,7 @@ class OAuthController extends ActionController
             'client_name' => $client->getName(),
             'redirect_uris' => $client->getRedirectUris(),
             'grant_types' => $client->getGrants(),
-            'scope' => \implode(' ', $client->getScopes()),
+            'scope' => $this->scopeService->formatScopes($client->getScopes()),
             'token_endpoint_auth_method' => 'client_secret_post',
         ]);
     }
@@ -216,16 +225,11 @@ class OAuthController extends ActionController
 
         $baseUrl = $psrRequest->getUri()->getScheme() . '://' . $psrRequest->getUri()->getAuthority();
 
-        $scopesSupported = [];
-        foreach (($settings['scopes'] ?? []) as $scopeId => $scopeDescription) {
-            $scopesSupported[] = $scopeId;
-        }
-
         $metadata = [
             'issuer' => $baseUrl,
             'authorization_endpoint' => $baseUrl . '/oauth/' . $serverName . '/authorize',
             'token_endpoint' => $baseUrl . '/oauth/' . $serverName . '/token',
-            'scopes_supported' => $scopesSupported,
+            'scopes_supported' => $this->scopeService->getSupportedScopes($settings),
             'response_types_supported' => ['code'],
             'grant_types_supported' => ['authorization_code', 'refresh_token', 'client_credentials'],
             'token_endpoint_auth_methods_supported' => ['client_secret_post', 'client_secret_basic'],
@@ -289,7 +293,6 @@ class OAuthController extends ActionController
         }
 
         $redirectUri = $params['redirect_uri'] ?? '';
-        $scope = $params['scope'] ?? '';
 
         // Derive a human-readable name from the redirect_uri host,
         // e.g. "MCP Client (vscode.local)" or "MCP Client (127.0.0.1)"
@@ -301,7 +304,7 @@ class OAuthController extends ActionController
         $client->setName($clientName);
         $client->setRedirectUris($redirectUri !== '' ? [$redirectUri] : []);
         $client->setGrants($settings['defaultGrants'] ?? ['authorization_code', 'refresh_token']);
-        $client->setScopes($scope !== '' ? \explode(' ', $scope) : ($settings['defaultScopes'] ?? ['mcp/read', 'mcp/write']));
+        $client->setScopes($this->scopeService->resolveAuthorizationScopes($params['scope'] ?? null, $settings));
 
         // Do NOT set a client secret — the MCP client provided its own
         // client_id and won't know our randomly generated secret.

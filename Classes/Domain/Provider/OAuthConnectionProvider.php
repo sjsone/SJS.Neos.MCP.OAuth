@@ -10,6 +10,7 @@ use Neos\Flow\Annotations as Flow;
 use SJS\Flow\MCP\Domain\Connection\Connection;
 use SJS\Flow\MCP\Domain\Connection\ConnectionProviderInterface;
 use SJS\Neos\MCP\Domain\Repository\ConnectionDataRepository;
+use SJS\Neos\MCP\OAuth\Domain\ValueObject\OAuthScope;
 use SJS\Neos\MCP\OAuth\Service\OAuthServerService;
 
 class OAuthConnectionProvider implements ConnectionProviderInterface
@@ -29,6 +30,10 @@ class OAuthConnectionProvider implements ConnectionProviderInterface
                 ->getResourceServer($serverName)
                 ->validateAuthenticatedRequest($request);
         } catch (OAuthServerException $e) {
+            return null;
+        }
+
+        if (!\in_array(OAuthScope::MCPAccess->value, $validatedRequest->getAttribute('oauth_scopes', []), true)) {
             return null;
         }
 

@@ -38,6 +38,9 @@ class OAuthServerService
     #[Flow\Inject]
     protected ConfigurationManager $configurationManager;
 
+    #[Flow\Inject]
+    protected ScopeService $scopeService;
+
     /** @var array<string,AuthorizationServer> */
     private array $authorizationServers = [];
 
@@ -69,7 +72,7 @@ class OAuthServerService
             'resource' => $baseUrl . $resourcePath,
             'authorization_servers' => [$baseUrl],
             'bearer_methods_supported' => ['header'],
-            'scopes_supported' => $settings['defaultScopes'] ?? \array_keys($settings['scopes'] ?? []),
+            'scopes_supported' => $this->scopeService->getDefaultScopes($settings),
         ];
     }
 
@@ -79,10 +82,8 @@ class OAuthServerService
     protected function buildScopeRepository(string $serverName): ScopeRepository
     {
         $settings = $this->getSettingsForServer($serverName);
-        $scopes = $settings['scopes'] ?? [];
-
         $scopeRepository = new ScopeRepository();
-        $scopeRepository->setScopeDefinitions($scopes);
+        $scopeRepository->setScopeDefinitions($this->scopeService->getDefinitions($settings));
         return $scopeRepository;
     }
 
@@ -134,7 +135,7 @@ class OAuthServerService
                 $privateKey,
                 $encryptionKey
             );
-            $server->setDefaultScope(\implode(' ', $settings['defaultScopes'] ?? []));
+            $server->setDefaultScope($this->scopeService->formatScopes($this->scopeService->getDefaultScopes($settings)));
 
             $accessTokenTTL = new DateInterval($settings['accessTokenTTL'] ?? 'PT1H');
             $refreshTokenTTL = new DateInterval($settings['refreshTokenTTL'] ?? 'P30D');

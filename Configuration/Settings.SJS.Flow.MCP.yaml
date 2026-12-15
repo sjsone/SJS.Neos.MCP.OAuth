@@ -26,12 +26,8 @@ SJS:
 
             # Default scopes assigned to auto-registered clients
             defaultScopes:
-              - "mcp/read"
-              - "mcp/write"
+              - "mcp/access"
 
             # Available scopes for authorization
             scopes:
-              "mcp/read": "MCP Read Access"
-              "mcp/write": "MCP Write Access"
-              "neos/editor": "Neos Editor Access"
-              "neos/admin": "Neos Administrator Access"
+              "mcp/access": "Access MCP as this account"
