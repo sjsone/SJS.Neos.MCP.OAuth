@@ -6,7 +6,9 @@ namespace SJS\Neos\MCP\OAuth\Tests\Unit\Service;
 
 use GuzzleHttp\Psr7\ServerRequest;
 use PHPUnit\Framework\TestCase;
+use SJS\Neos\MCP\OAuth\Domain\ValueObject\OAuthScope;
 use SJS\Neos\MCP\OAuth\Service\OAuthServerService;
+use SJS\Neos\MCP\OAuth\Service\ScopeService;
 use SJS\Neos\MCP\OAuth\Domain\Model\Client;
 use SJS\Neos\MCP\OAuth\Domain\Repository\League;
 use SJS\Neos\MCP\OAuth\Domain\ValueObject\LeagueClient;
@@ -20,8 +22,8 @@ final class ResourceMetadataTest extends TestCase
             {
                 return [
                     'encryptionKey' => \str_repeat('ab', 32),
-                    'scopes' => ['mcp/read' => 'Read', 'mcp/write' => 'Write'],
-                    'defaultScopes' => ['mcp/read'],
+                    'scopes' => [OAuthScope::MCPAccess->value => 'Access MCP as this account'],
+                    'defaultScopes' => [OAuthScope::MCPAccess->value],
                 ];
             }
         };
@@ -31,6 +33,7 @@ final class ResourceMetadataTest extends TestCase
         $clientRepository = $this->createMock(League\ClientRepository::class);
         $clientRepository->method('getClientEntity')->willReturn(new LeagueClient($client));
         foreach ([
+            'scopeService' => new ScopeService(),
             'clientRepository' => $clientRepository,
             'accessTokenRepository' => $this->createMock(League\AccessTokenRepository::class),
             'authCodeRepository' => $this->createMock(League\AuthCodeRepository::class),
@@ -47,7 +50,7 @@ final class ResourceMetadataTest extends TestCase
             'code_challenge_method' => 'S256',
         ]);
         $authorization = $service->getAuthorizationServer()->validateAuthorizationRequest($request);
-        self::assertSame(['mcp/read'], \array_map(fn($scope) => $scope->getIdentifier(), $authorization->getScopes()));
+        self::assertSame([OAuthScope::MCPAccess->value], \array_map(fn($scope) => $scope->getIdentifier(), $authorization->getScopes()));
     }
 
     public function testDiscoveryPreservesThePortAndAdvertisesTheDefaultScopes(): void
@@ -56,16 +59,17 @@ final class ResourceMetadataTest extends TestCase
             public function getSettingsForServer(string $serverName): array
             {
                 return [
-                    'scopes' => ['mcp/read' => 'Read', 'neos/admin' => 'Admin'],
-                    'defaultScopes' => ['mcp/read'],
+                    'scopes' => [OAuthScope::MCPAccess->value => 'Access MCP as this account'],
+                    'defaultScopes' => [OAuthScope::MCPAccess->value],
                 ];
             }
         };
 
+        (new \ReflectionProperty(OAuthServerService::class, 'scopeService'))->setValue($service, new ScopeService());
         $metadata = $service->getProtectedResourceMetadata(new ServerRequest('GET', 'https://localhost:8443/mcp?test=1'), 'mcp');
         self::assertSame('https://localhost:8443/mcp', $metadata['resource']);
         self::assertSame(['https://localhost:8443'], $metadata['authorization_servers']);
-        self::assertSame(['mcp/read'], $metadata['scopes_supported']);
+        self::assertSame([OAuthScope::MCPAccess->value], $metadata['scopes_supported']);
         self::assertSame(['header'], $metadata['bearer_methods_supported']);
     }
 }
