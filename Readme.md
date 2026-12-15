@@ -58,6 +58,8 @@ All OAuth endpoints are accessible to `Neos.Flow:Everybody` — authentication h
 
 ## Configuration
 
+The single OAuth scope is `mcp/access` ("Access MCP as this account").
+
 ### Quick Setup
 
 ```bash
