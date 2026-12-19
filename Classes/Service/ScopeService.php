@@ -8,22 +8,32 @@ use League\OAuth2\Server\Exception\OAuthServerException;
 use Neos\Flow\Annotations as Flow;
 use SJS\Neos\MCP\OAuth\Domain\ValueObject\OAuthScope;
 
+/** @phpstan-import-type OAuthSettings from \SJS\Neos\MCP\OAuth\Service\OAuthServerService */
 #[Flow\Scope('singleton')]
 class ScopeService
 {
-    /** @return array<string,string> */
+    /**
+     * @param OAuthSettings $settings
+     * @return array<string,string>
+     */
     public function getDefinitions(array $settings): array
     {
         return $settings['scopes'] ?? [];
     }
 
-    /** @return list<string> */
+    /**
+     * @param OAuthSettings $settings
+     * @return list<string>
+     */
     public function getSupportedScopes(array $settings): array
     {
         return \array_keys($this->getDefinitions($settings));
     }
 
-    /** @return list<string> */
+    /**
+     * @param OAuthSettings $settings
+     * @return list<string>
+     */
     public function getDefaultScopes(array $settings): array
     {
         return $settings['defaultScopes'] ?? [OAuthScope::MCPAccess->value];
@@ -31,6 +41,7 @@ class ScopeService
 
     /**
      * An omitted registration scope uses defaults; an explicit empty scope stays empty.
+     * @param OAuthSettings $settings
      * @return list<string>
      */
     public function resolveRegistrationScopes(mixed $scope, array $settings): array
@@ -48,7 +59,10 @@ class ScopeService
         return $scopes;
     }
 
-    /** @return list<string> */
+    /**
+     * @param OAuthSettings $settings
+     * @return list<string>
+     */
     public function resolveAuthorizationScopes(mixed $scope, array $settings): array
     {
         if ($scope === '') {
@@ -58,7 +72,7 @@ class ScopeService
         return $this->resolveRegistrationScopes($scope, $settings);
     }
 
-    /** @param list<string> $scopes */
+    /** @param array<string> $scopes */
     public function formatScopes(array $scopes): string
     {
         return \implode(' ', $scopes);

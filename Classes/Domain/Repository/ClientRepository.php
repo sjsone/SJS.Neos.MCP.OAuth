@@ -9,17 +9,26 @@ use Neos\Flow\Persistence\Repository;
 use Neos\Party\Domain\Model\AbstractParty;
 use SJS\Neos\MCP\OAuth\Domain\Model\Client;
 
-/**
- * @extends Repository<Client>
- */
 #[Flow\Scope('singleton')]
 class ClientRepository extends Repository
 {
+    /** @return \Neos\Flow\Persistence\QueryResultInterface<Client> */
+    public function findAll(): \Neos\Flow\Persistence\QueryResultInterface
+    {
+        /** @var \Neos\Flow\Persistence\QueryResultInterface<Client> $result */
+        $result = parent::findAll();
+        return $result;
+    }
+
     public function findOneByClientId(string $clientId): ?Client
     {
         $query = $this->createQuery();
         $query->matching($query->equals('clientId', $clientId));
-        return $query->execute()->getFirst();
+        $entity = $query->execute()->getFirst();
+        if ($entity !== null && !$entity instanceof Client) {
+            throw new \UnexpectedValueException('The query did not return a Client entity.');
+        }
+        return $entity;
     }
 
     /**

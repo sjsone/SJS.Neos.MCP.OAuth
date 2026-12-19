@@ -12,6 +12,7 @@ use Psr\Http\Message\ServerRequestInterface;
 #[Flow\Proxy(false)]
 class RefreshTokenGrant extends LeagueRefreshTokenGrant
 {
+    /** @return array<mixed> */
     protected function validateOldRefreshToken(ServerRequestInterface $request, $clientId): array
     {
         try {

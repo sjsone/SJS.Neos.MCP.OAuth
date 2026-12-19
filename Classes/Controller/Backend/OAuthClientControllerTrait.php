@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace SJS\Neos\MCP\OAuth\Controller\Backend;
 
-use Neos\Flow\Configuration\ConfigurationManager;
+use Neos\Flow\Annotations as Flow;
+use SJS\Neos\MCP\OAuth\Service\OAuthServerService;
 use Neos\Fusion\View\FusionView;
 use Neos\Party\Domain\Model\AbstractParty;
 use SJS\Neos\MCP\OAuth\Controller\Backend\OAuthClientController\ClientEntry;
@@ -12,20 +13,19 @@ use SJS\Neos\MCP\OAuth\Domain\Model\AccessToken;
 use SJS\Neos\MCP\OAuth\Domain\Model\Client;
 
 /**
- * Shared client actions; controllers provide repositories and configuration via injection.
+ * Shared client actions; controllers provide repositories via injection.
  */
 trait OAuthClientControllerTrait
 {
+    #[Flow\Inject]
+    protected OAuthServerService $oauthServerService;
+
     /** @var array<string,string>|null */
     protected ?array $availableScopes = null;
 
     private function initializeOAuthClientController(): void
     {
-        $settings = $this->configurationManager->getConfiguration(
-            ConfigurationManager::CONFIGURATION_TYPE_SETTINGS,
-            'SJS.Flow.MCP'
-        );
-        $this->availableScopes = $settings['server']['mcp']['oauth']['scopes'] ?? [];
+        $this->availableScopes = $this->oauthServerService->getSettingsForServer('mcp')['scopes'] ?? [];
     }
 
     private function initializeOAuthClientView(\Neos\Flow\Mvc\View\ViewInterface $view): void
@@ -53,6 +53,11 @@ trait OAuthClientControllerTrait
         $this->arguments['scopes']->getPropertyMappingConfiguration()->allowAllProperties();
     }
 
+    /**
+     * @param array<string> $redirectUris
+     * @param array<string> $grants
+     * @param array<string> $scopes
+     */
     public function createAction(
         string $name,
         ?AbstractParty $party = null,
@@ -69,7 +74,7 @@ trait OAuthClientControllerTrait
         $client = new Client();
         $client->setParty($party);
         $client->setName($name);
-        $client->setRedirectUris($redirectUris ?? []);
+        $client->setRedirectUris($redirectUris);
         if ($this->request->hasArgument('grants')) {
             $client->setGrants($grants);
         }
@@ -108,6 +113,11 @@ trait OAuthClientControllerTrait
         $this->arguments['scopes']->getPropertyMappingConfiguration()->allowAllProperties();
     }
 
+    /**
+     * @param array<string> $redirectUris
+     * @param array<string> $grants
+     * @param array<string> $scopes
+     */
     public function updateAction(
         Client $client,
         string $name,
@@ -118,7 +128,7 @@ trait OAuthClientControllerTrait
         $this->authorizeClient($client);
 
         $client->setName($name);
-        $client->setRedirectUris($redirectUris ?? []);
+        $client->setRedirectUris($redirectUris);
         if ($this->request->hasArgument('grants')) {
             $client->setGrants($grants);
         }

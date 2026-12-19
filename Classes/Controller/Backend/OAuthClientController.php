@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace SJS\Neos\MCP\OAuth\Controller\Backend;
 
 use Neos\Flow\Annotations as Flow;
-use Neos\Flow\Configuration\ConfigurationManager;
 use Neos\Flow\Mvc\Controller\ActionController;
 use Neos\Flow\Persistence\PersistenceManagerInterface;
 use Neos\Fusion\View\FusionView;
@@ -39,9 +38,6 @@ class OAuthClientController extends ActionController
 
     #[Flow\Inject]
     protected ConnectionDataRepository $connectionDataRepository;
-
-    #[Flow\Inject]
-    protected ConfigurationManager $configurationManager;
 
     #[Flow\Inject]
     protected PartyRepository $partyRepository;

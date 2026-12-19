@@ -14,10 +14,12 @@ use Neos\Flow\Security\Context as SecurityContext;
 use Neos\Flow\Security\SessionDataContainer;
 use SJS\Neos\MCP\OAuth\Domain\Model\Client;
 use SJS\Neos\MCP\OAuth\Domain\Repository\ClientRepository;
+use SJS\Neos\MCP\OAuth\Domain\ValueObject\LeagueClient;
 use SJS\Neos\MCP\OAuth\Domain\ValueObject\LeagueUser;
 use SJS\Neos\MCP\OAuth\Service\OAuthServerService;
 use SJS\Neos\MCP\OAuth\Service\ScopeService;
 
+/** @phpstan-import-type OAuthSettings from \SJS\Neos\MCP\OAuth\Service\OAuthServerService */
 class OAuthController extends ActionController
 {
     #[Flow\Inject]
@@ -124,7 +126,7 @@ class OAuthController extends ActionController
             return \json_encode([
                 'error' => 'invalid_request',
                 'error_description' => 'Automatic client registration is not enabled on this server.',
-            ]);
+            ], JSON_THROW_ON_ERROR);
         }
 
         $body = (string) $psrRequest->getBody();
@@ -135,21 +137,27 @@ class OAuthController extends ActionController
             return \json_encode([
                 'error' => 'invalid_request',
                 'error_description' => 'Request body must be valid JSON.',
-            ]);
+            ], JSON_THROW_ON_ERROR);
         }
 
         $redirectUris = $data['redirect_uris'] ?? [];
-        if (empty($redirectUris)) {
+        if (!$this->isStringList($redirectUris) || $redirectUris === []) {
             $this->response->setStatusCode(400);
             $this->response->setContentType('application/json');
             return \json_encode([
                 'error' => 'invalid_redirect_uri',
                 'error_description' => 'At least one redirect_uri is required.',
-            ]);
+            ], JSON_THROW_ON_ERROR);
         }
 
-        $clientName = (string) ($data['client_name'] ?? 'Auto-registered MCP Client');
+        $clientName = $data['client_name'] ?? 'Auto-registered MCP Client';
+        if (!\is_string($clientName)) {
+            return $this->registrationError('invalid_client_metadata', 'client_name must be a string.');
+        }
         $grants = $data['grant_types'] ?? $settings['defaultGrants'] ?? ['authorization_code', 'refresh_token'];
+        if (!$this->isStringList($grants)) {
+            return $this->registrationError('invalid_client_metadata', 'grant_types must be an array of strings.');
+        }
         try {
             $requestedScopes = $this->scopeService->resolveRegistrationScopes($data['scope'] ?? null, $settings);
         } catch (OAuthServerException $exception) {
@@ -182,7 +190,7 @@ class OAuthController extends ActionController
             'grant_types' => $client->getGrants(),
             'scope' => $this->scopeService->formatScopes($client->getScopes()),
             'token_endpoint_auth_method' => 'client_secret_post',
-        ]);
+        ], JSON_THROW_ON_ERROR);
     }
 
     /**
@@ -214,7 +222,7 @@ class OAuthController extends ActionController
         $this->response->setContentType('application/json');
         $this->response->setHttpHeader('Cache-Control', 'public, max-age=3600');
 
-        return \json_encode($metadata, JSON_UNESCAPED_SLASHES);
+        return \json_encode($metadata, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
     }
 
     public function protectedResourceAction(string $serverName = 'mcp'): string
@@ -230,11 +238,12 @@ class OAuthController extends ActionController
         $this->response->setContentType('application/json');
         $this->response->setHttpHeader('Cache-Control', 'public, max-age=3600');
 
-        return \json_encode($metadata, JSON_UNESCAPED_SLASHES);
+        return \json_encode($metadata, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
     }
 
     /**
      * Allow authorization requests to register unknown clients when automatic registration is enabled.
+     * @param OAuthSettings $settings
      */
     private function autoRegisterClientIfMissing(
         \Psr\Http\Message\ServerRequestInterface $psrRequest,
@@ -251,15 +260,22 @@ class OAuthController extends ActionController
             return;
         }
 
+        if (!\is_string($clientId)) {
+            throw OAuthServerException::invalidRequest('client_id');
+        }
+
         $existing = $this->clientRepository->findOneByClientId($clientId);
         if ($existing !== null) {
             return;
         }
 
         $redirectUri = $params['redirect_uri'] ?? '';
+        if (!\is_string($redirectUri)) {
+            throw OAuthServerException::invalidRequest('redirect_uri');
+        }
 
         $host = $redirectUri !== '' ? parse_url($redirectUri, PHP_URL_HOST) : null;
-        $clientName = $host !== null ? "MCP Client ({$host})" : 'Auto-registered MCP Client';
+        $clientName = \is_string($host) ? "MCP Client ({$host})" : 'Auto-registered MCP Client';
 
         $client = new Client();
         $client->setClientId($clientId);
@@ -274,12 +290,33 @@ class OAuthController extends ActionController
         $this->persistenceManager->persistAll();
     }
 
+    private function registrationError(string $error, string $description): string
+    {
+        $this->response->setStatusCode(400);
+        $this->response->setContentType('application/json');
+        return \json_encode(['error' => $error, 'error_description' => $description], JSON_THROW_ON_ERROR);
+    }
+
+    /** @phpstan-assert-if-true list<string> $value */
+    private function isStringList(mixed $value): bool
+    {
+        if (!\is_array($value) || !\array_is_list($value)) {
+            return false;
+        }
+        foreach ($value as $item) {
+            if (!\is_string($item)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private function attachPartyToClient(
         \League\OAuth2\Server\RequestTypes\AuthorizationRequest $authRequest,
         \Neos\Flow\Security\Account $account
     ): void {
         $clientEntity = $authRequest->getClient();
-        if (!\method_exists($clientEntity, 'getWrappedClient')) {
+        if (!$clientEntity instanceof LeagueClient) {
             return;
         }
 
@@ -304,6 +341,9 @@ class OAuthController extends ActionController
     {
         $sessionDataContainer = $this->objectManager->get(SessionDataContainer::class);
         foreach ($sessionDataContainer->getSecurityTokens() as $token) {
+            if (!$token instanceof \Neos\Flow\Security\Authentication\TokenInterface) {
+                throw new \UnexpectedValueException('The security session contains an invalid token.');
+            }
             if ($token->isAuthenticated()) {
                 return $token->getAccount();
             }

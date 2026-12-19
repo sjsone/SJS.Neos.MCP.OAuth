@@ -30,7 +30,10 @@ class LeagueAccessToken implements AccessTokenEntityInterface
 
     public function setIdentifier($identifier): void
     {
-        $this->identifier = (string)$identifier;
+        if (!\is_scalar($identifier) && $identifier !== null && !$identifier instanceof \Stringable) {
+            throw new \InvalidArgumentException('The token identifier must be convertible to a string.');
+        }
+        $this->identifier = (string) $identifier;
     }
 
     public function getClient(): ClientEntityInterface

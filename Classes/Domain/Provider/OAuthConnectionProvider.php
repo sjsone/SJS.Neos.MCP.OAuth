@@ -33,7 +33,8 @@ class OAuthConnectionProvider implements ConnectionProviderInterface
             return null;
         }
 
-        if (!\in_array(OAuthScope::MCPAccess->value, $validatedRequest->getAttribute('oauth_scopes', []), true)) {
+        $scopes = $validatedRequest->getAttribute('oauth_scopes', []);
+        if (!\is_array($scopes) || !\in_array(OAuthScope::MCPAccess->value, $scopes, true)) {
             return null;
         }
 

@@ -19,6 +19,18 @@ use SJS\Neos\MCP\OAuth\Domain\Repository\League\ClientRepository;
 use SJS\Neos\MCP\OAuth\Domain\Repository\League\RefreshTokenRepository;
 use SJS\Neos\MCP\OAuth\Domain\Repository\League\ScopeRepository;
 
+/**
+ * @phpstan-type OAuthSettings array{
+ *     encryptionKey?: string|null,
+ *     accessTokenTTL?: string,
+ *     refreshTokenTTL?: string,
+ *     authCodeTTL?: string,
+ *     enableAutomaticClientRegistration?: bool,
+ *     defaultGrants?: list<string>,
+ *     defaultScopes?: list<string>,
+ *     scopes?: array<string,string>
+ * }
+ */
 #[Flow\Scope('singleton')]
 class OAuthServerService
 {
@@ -46,17 +58,61 @@ class OAuthServerService
     /** @var array<string,ResourceServer> */
     private array $resourceServers = [];
 
-    /** @return array<string,mixed> */
+    /** @return OAuthSettings */
     public function getSettingsForServer(string $serverName): array
     {
         $settings = $this->configurationManager->getConfiguration(
             ConfigurationManager::CONFIGURATION_TYPE_SETTINGS,
-            'SJS.Flow.MCP'
-        );
-        return $settings['server'][$serverName]['oauth'] ?? [];
+            'SJS.Flow.MCP.server.' . $serverName . '.oauth'
+        ) ?? [];
+        $this->validateSettings($settings);
+        return $settings;
     }
 
-    /** @return array<string,mixed> */
+    /** @phpstan-assert OAuthSettings $settings */
+    private function validateSettings(mixed $settings): void
+    {
+        if (!\is_array($settings)) {
+            throw new \UnexpectedValueException('The OAuth settings must be an array.');
+        }
+        if (isset($settings['encryptionKey']) && !\is_string($settings['encryptionKey'])) {
+            throw new \UnexpectedValueException('OAuth encryptionKey must be a string or null.');
+        }
+        foreach (['accessTokenTTL', 'refreshTokenTTL', 'authCodeTTL'] as $name) {
+            if (\array_key_exists($name, $settings) && !\is_string($settings[$name])) {
+                throw new \UnexpectedValueException("OAuth $name must be a string.");
+            }
+        }
+        if (\array_key_exists('enableAutomaticClientRegistration', $settings) && !\is_bool($settings['enableAutomaticClientRegistration'])) {
+            throw new \UnexpectedValueException('OAuth enableAutomaticClientRegistration must be a boolean.');
+        }
+        foreach (['defaultGrants', 'defaultScopes'] as $name) {
+            if (!\array_key_exists($name, $settings)) {
+                continue;
+            }
+            $values = $settings[$name];
+            if (!\is_array($values) || !\array_is_list($values)) {
+                throw new \UnexpectedValueException("OAuth $name must be a list of strings.");
+            }
+            foreach ($values as $value) {
+                if (!\is_string($value)) {
+                    throw new \UnexpectedValueException("OAuth $name must contain only strings.");
+                }
+            }
+        }
+        if (\array_key_exists('scopes', $settings)) {
+            if (!\is_array($settings['scopes'])) {
+                throw new \UnexpectedValueException('OAuth scopes must map string identifiers to string labels.');
+            }
+            foreach ($settings['scopes'] as $identifier => $label) {
+                if (!\is_string($identifier) || !\is_string($label)) {
+                    throw new \UnexpectedValueException('OAuth scopes must map string identifiers to string labels.');
+                }
+            }
+        }
+    }
+
+    /** @return array{resource: string, authorization_servers: list<string>, bearer_methods_supported: list<string>, scopes_supported: list<string>} */
     public function getProtectedResourceMetadata(\Psr\Http\Message\ServerRequestInterface $request, string $serverName): array
     {
         $settings = $this->getSettingsForServer($serverName);
@@ -182,8 +238,13 @@ class OAuthServerService
             'private_key_bits' => 2048,
         ]);
 
-        \openssl_pkey_export($keyResource, $privateKeyContents);
+        if ($keyResource === false || !\openssl_pkey_export($keyResource, $privateKeyContents) || !\is_string($privateKeyContents)) {
+            throw new \RuntimeException('Could not generate the OAuth server key pair.');
+        }
         $keyDetails = \openssl_pkey_get_details($keyResource);
+        if ($keyDetails === false || !\is_string($keyDetails['key'] ?? null)) {
+            throw new \RuntimeException('Could not read the OAuth server public key.');
+        }
 
         return [
             'private' => $privateKeyContents,
@@ -197,7 +258,7 @@ class OAuthServerService
     public function detectServerNameFromRequest(\Psr\Http\Message\ServerRequestInterface $psrRequest): string
     {
         $params = $psrRequest->getQueryParams();
-        if (!empty($params['server'])) {
+        if (\is_string($params['server'] ?? null) && $params['server'] !== '') {
             return $params['server'];
         }
 

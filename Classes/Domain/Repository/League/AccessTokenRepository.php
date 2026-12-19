@@ -15,8 +15,8 @@ use SJS\Neos\MCP\Domain\Model\ConnectionData;
 use SJS\Neos\MCP\Domain\Repository\ConnectionDataRepository;
 use SJS\Neos\MCP\OAuth\Domain\Model\AccessToken;
 use SJS\Neos\MCP\OAuth\Domain\Repository\AccessTokenRepository as DoctrineAccessTokenRepository;
+use SJS\Neos\MCP\OAuth\Domain\ValueObject\LeagueClient;
 use SJS\Neos\MCP\OAuth\Domain\ValueObject\LeagueAccessToken;
-use SJS\Neos\MCP\OAuth\Domain\ValueObject\LeagueScope;
 
 class AccessTokenRepository implements AccessTokenRepositoryInterface
 {
@@ -41,6 +41,9 @@ class AccessTokenRepository implements AccessTokenRepositoryInterface
     {
         $token = new LeagueAccessToken();
         $token->setClient($clientEntity);
+        if ($userIdentifier !== null && !\is_string($userIdentifier) && !\is_int($userIdentifier)) {
+            throw new \InvalidArgumentException('The user identifier must be a string, integer or null.');
+        }
         $token->setUserIdentifier($userIdentifier);
         foreach ($scopes as $scope) {
             $token->addScope($scope);
@@ -51,7 +54,7 @@ class AccessTokenRepository implements AccessTokenRepositoryInterface
     public function persistNewAccessToken(AccessTokenEntityInterface $accessTokenEntity): void
     {
         $client = $accessTokenEntity->getClient();
-        if (!\method_exists($client, 'getWrappedClient')) {
+        if (!$client instanceof LeagueClient) {
             return;
         }
 
@@ -60,7 +63,7 @@ class AccessTokenRepository implements AccessTokenRepositoryInterface
         $doctrineEntity->setIdentifier($accessTokenEntity->getIdentifier());
         $doctrineEntity->setExpiryDateTime(\DateTime::createFromImmutable($accessTokenEntity->getExpiryDateTime()));
         $doctrineEntity->setUserIdentifier($accessTokenEntity->getUserIdentifier() ? (string) $accessTokenEntity->getUserIdentifier() : null);
-        $scopes = \array_map(fn(LeagueScope $s) => $s->getIdentifier(), $accessTokenEntity->getScopes());
+        $scopes = \array_map(fn(ScopeEntityInterface $s) => $s->getIdentifier(), $accessTokenEntity->getScopes());
         $doctrineEntity->setScopes($scopes);
         $this->doctrineTokenRepository->add($doctrineEntity);
 

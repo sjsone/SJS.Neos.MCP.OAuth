@@ -7,6 +7,7 @@ namespace SJS\Neos\MCP\OAuth\Aspect;
 use Neos\Flow\Annotations as Flow;
 use Neos\Flow\Aop\JoinPointInterface;
 use Psr\Http\Message\ResponseInterface;
+use SJS\Flow\MCP\Controller\MCPController;
 use SJS\Flow\MCP\Domain\Server\ServerFactory;
 use SJS\Neos\MCP\OAuth\Service\OAuthServerService;
 
@@ -21,11 +22,18 @@ class ResourceDiscoveryAspect
     public function addAuthenticationChallenge(JoinPointInterface $joinPoint): ResponseInterface|string
     {
         $response = $joinPoint->getAdviceChain()->proceed($joinPoint);
+        if (!\is_string($response) && !$response instanceof ResponseInterface) {
+            throw new \UnexpectedValueException('The MCP controller must return a response or a string.');
+        }
         if (!$response instanceof ResponseInterface || $response->getStatusCode() !== 401) {
             return $response;
         }
 
-        $request = $joinPoint->getProxy()->getControllerContext()->getRequest();
+        $controller = $joinPoint->getProxy();
+        if (!$controller instanceof MCPController) {
+            throw new \UnexpectedValueException('The resource discovery aspect requires an MCP controller.');
+        }
+        $request = $controller->getControllerContext()->getRequest();
         $serverName = ServerFactory::extractServerNameFromActionRequest($request);
         if ($this->oauthServerService->getSettingsForServer($serverName) === []) {
             return $response;
