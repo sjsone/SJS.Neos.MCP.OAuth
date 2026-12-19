@@ -12,7 +12,6 @@ use Neos\Flow\Persistence\PersistenceManagerInterface;
 use Neos\Party\Domain\Repository\PartyRepository;
 use Neos\Flow\Security\Context as SecurityContext;
 use Neos\Flow\Security\SessionDataContainer;
-use Neos\Flow\Session\SessionInterface;
 use SJS\Neos\MCP\OAuth\Domain\Model\Client;
 use SJS\Neos\MCP\OAuth\Domain\Repository\ClientRepository;
 use SJS\Neos\MCP\OAuth\Domain\ValueObject\LeagueUser;
@@ -35,9 +34,6 @@ class OAuthController extends ActionController
 
     #[Flow\Inject]
     protected PartyRepository $partyRepository;
-
-    #[Flow\Inject]
-    protected SessionInterface $session;
 
     #[Flow\Inject]
     protected ClientRepository $clientRepository;
@@ -97,10 +93,8 @@ class OAuthController extends ActionController
             $account = $this->getAuthenticatedAccountFromSession();
 
             if ($account === null) {
-                // Store the full OAuth authorize URI in the session so an AOP
-                // aspect can redirect back here after successful Neos login.
-                $authorizeUri = $this->request->getHttpRequest()->getUri();
-                $this->session->putData('SJS_Neos_MCP_OAuth_redirectUri', (string) $authorizeUri);
+                // Resume this OAuth request after login, replacing any older backend request.
+                $this->securityContext->setInterceptedRequest($this->request);
                 $this->redirectToUri('/neos/login');
             }
 

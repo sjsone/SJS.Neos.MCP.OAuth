@@ -32,7 +32,7 @@ MCP Client                      Neos CMS                     MCP Server
     │ ──────────────────────────────────────────────────────────>│
 ```
 
-When an unauthenticated user hits the authorize endpoint, they are redirected to the Neos login page. After login, an AOP aspect (`LoginRedirectAspect`) redirects them back to complete the OAuth flow seamlessly.
+When an unauthenticated user hits the authorize endpoint, Flow stores the OAuth request as its intercepted request and redirects to the Neos login page. After login, Neos resumes that request to complete the OAuth flow, including its original state and PKCE parameters.
 
 ---
 
