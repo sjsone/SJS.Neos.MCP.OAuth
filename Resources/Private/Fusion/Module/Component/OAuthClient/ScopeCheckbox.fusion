@@ -1,6 +1,9 @@
 prototype(SJS.Neos.MCP.OAuth:Module.Component.OAuthClient.ScopeCheckbox) < prototype(Neos.Fusion:Component) {
+    /// string
     scopeId = null
+    /// string
     scopeLabel = null
+    /// bool|int|null
     checked = false
 
     renderer = afx`

@@ -1,7 +1,10 @@
-
 SJS.Neos.MCP.OAuth.Backend.UserOAuthClientController {
+    /// SJS.Neos.MCP.OAuth:Module.UserOAuthClient.Action.Index
     index = SJS.Neos.MCP.OAuth:Module.UserOAuthClient.Action.Index
+    /// SJS.Neos.MCP.OAuth:Module.UserOAuthClient.Action.New
     new = SJS.Neos.MCP.OAuth:Module.UserOAuthClient.Action.New
+    /// SJS.Neos.MCP.OAuth:Module.UserOAuthClient.Action.Edit
     edit = SJS.Neos.MCP.OAuth:Module.UserOAuthClient.Action.Edit
+    /// SJS.Neos.MCP.OAuth:Module.UserOAuthClient.Action.Tokens
     tokens = SJS.Neos.MCP.OAuth:Module.UserOAuthClient.Action.Tokens
 }

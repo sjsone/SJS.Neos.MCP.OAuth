@@ -17,6 +17,7 @@ use SJS\Neos\MCP\OAuth\Domain\Repository\AuthCodeRepository;
 use SJS\Neos\MCP\OAuth\Domain\Repository\ClientRepository;
 use SJS\Neos\MCP\OAuth\Domain\Repository\RefreshTokenRepository;
 use Neos\Flow\Configuration\ConfigurationManager;
+use SJS\Neos\MCP\OAuth\Controller\Backend\OAuthClientController\PartyEntry;
 
 class OAuthClientController extends ActionController
 {
@@ -111,33 +112,23 @@ class OAuthClientController extends ActionController
 
             foreach ($partyClients as $partyClient) {
                 $clientCount++;
-                $data = $this->buildClientData($partyClient);
-                $activeTokenCount += $data['activeTokenCount'];
-                $totalTokenCount += $data['totalTokenCount'];
+                $clientEntry = $this->buildClientEntry($partyClient);
+                $activeTokenCount += $clientEntry->activeTokenCount;
+                $totalTokenCount += $clientEntry->totalTokenCount;
             }
 
-            $partyMap[] = [
-                'party' => $party,
-                'clientCount' => $clientCount,
-                'activeTokenCount' => $activeTokenCount,
-                'totalTokenCount' => $totalTokenCount,
-            ];
+            $partyMap[] = PartyEntry::create($party, $clientCount, $activeTokenCount, $totalTokenCount);
         }
 
         if (\count($unassociatedClients) > 0) {
             $activeTokenCount = 0;
             $totalTokenCount = 0;
             foreach ($unassociatedClients as $client) {
-                $data = $this->buildClientData($client);
-                $activeTokenCount += $data['activeTokenCount'];
-                $totalTokenCount += $data['totalTokenCount'];
+                $clientEntry = $this->buildClientEntry($client);
+                $activeTokenCount += $clientEntry->activeTokenCount;
+                $totalTokenCount += $clientEntry->totalTokenCount;
             }
-            $partyMap[] = [
-                'party' => null,
-                'clientCount' => \count($unassociatedClients),
-                'activeTokenCount' => $activeTokenCount,
-                'totalTokenCount' => $totalTokenCount,
-            ];
+            $partyMap[] = PartyEntry::create(null, \count($unassociatedClients), $activeTokenCount, $totalTokenCount);
         }
 
         $this->view->assign('parties', $partyMap);
@@ -146,12 +137,12 @@ class OAuthClientController extends ActionController
     public function partyAction(AbstractParty $party): void
     {
         $clients = $this->clientRepository->findByParty($party);
-        $clientData = [];
+        $clientEntries = [];
         foreach ($clients as $client) {
-            $clientData[] = $this->buildClientData($client);
+            $clientEntries[] = $this->buildClientEntry($client);
         }
 
         $this->view->assign('party', $party);
-        $this->view->assign('clients', $clientData);
+        $this->view->assign('clients', $clientEntries);
     }
 }

@@ -1,7 +1,11 @@
 prototype(SJS.Neos.MCP.OAuth:Module.OAuthClient.Action.Edit) < prototype(Neos.Fusion:Component) {
+    /// SJS\Neos\MCP\OAuth\Domain\Model\Client
     client = ${client}
+    /// array<string,string>
     availableScopes = ${availableScopes}
+    /// array<string,int>
     checkedGrants = ${checkedGrants}
+    /// array<string,int>
     checkedScopes = ${checkedScopes}
 
     renderer = afx`

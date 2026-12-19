@@ -1,7 +1,11 @@
 prototype(SJS.Neos.MCP.OAuth:Module.Component.OAuthClient.Tokens) < prototype(Neos.Fusion:Component) {
+    /// SJS\Neos\MCP\OAuth\Domain\Model\Client
     client = null
+    /// array<SJS\Neos\MCP\OAuth\Domain\Model\AccessToken>
     tokens = null
-    cancelAction = 'index'
+    /// string
+    cancelAction = "index"
+    /// array<string,mixed>
     cancelArguments = Neos.Fusion:DataStructure
 
     @private {

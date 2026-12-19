@@ -1,4 +1,5 @@
 prototype(SJS.Neos.MCP.OAuth:Module.Component.OAuthClient.PartyRow) < prototype(Neos.Fusion:Component) {
+    /// SJS\Neos\MCP\OAuth\Controller\Backend\OAuthClientController\PartyEntry
     entry = null
 
     @private {
@@ -6,6 +7,7 @@ prototype(SJS.Neos.MCP.OAuth:Module.Component.OAuthClient.PartyRow) < prototype(
             action = "party"
             arguments = ${{party: entry.party}}
         }
+
         hasParty = ${!!entry.party}
     }
 

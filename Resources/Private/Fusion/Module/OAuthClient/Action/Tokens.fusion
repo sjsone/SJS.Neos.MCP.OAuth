@@ -1,5 +1,7 @@
 prototype(SJS.Neos.MCP.OAuth:Module.OAuthClient.Action.Tokens) < prototype(Neos.Fusion:Component) {
+    /// SJS\Neos\MCP\OAuth\Domain\Model\Client
     client = ${client}
+    /// array<SJS\Neos\MCP\OAuth\Domain\Model\AccessToken>
     tokens = ${tokens}
 
     renderer = afx`

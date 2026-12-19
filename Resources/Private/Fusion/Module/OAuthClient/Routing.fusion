@@ -1,7 +1,12 @@
 SJS.Neos.MCP.OAuth.Backend.OAuthClientController {
+    /// SJS.Neos.MCP.OAuth:Module.OAuthClient.Action.Index
     index = SJS.Neos.MCP.OAuth:Module.OAuthClient.Action.Index
+    /// SJS.Neos.MCP.OAuth:Module.OAuthClient.Action.Party
     party = SJS.Neos.MCP.OAuth:Module.OAuthClient.Action.Party
+    /// SJS.Neos.MCP.OAuth:Module.OAuthClient.Action.New
     new = SJS.Neos.MCP.OAuth:Module.OAuthClient.Action.New
+    /// SJS.Neos.MCP.OAuth:Module.OAuthClient.Action.Edit
     edit = SJS.Neos.MCP.OAuth:Module.OAuthClient.Action.Edit
+    /// SJS.Neos.MCP.OAuth:Module.OAuthClient.Action.Tokens
     tokens = SJS.Neos.MCP.OAuth:Module.OAuthClient.Action.Tokens
 }

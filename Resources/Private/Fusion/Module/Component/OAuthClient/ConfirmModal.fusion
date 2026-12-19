@@ -1,10 +1,17 @@
 prototype(SJS.Neos.MCP.OAuth:Module.Component.OAuthClient.ConfirmModal) < prototype(Neos.Fusion:Component) {
+    /// string
     modalId = null
-    header = 'Are you sure?'
+    /// string
+    header = "Are you sure?"
+    /// string|null
     subheader = null
-    confirmLabel = 'Confirm'
-    confirmButtonClass = 'neos-button neos-button-danger'
+    /// string
+    confirmLabel = "Confirm"
+    /// string
+    confirmButtonClass = "neos-button neos-button-danger"
+    /// string
     action = null
+    /// array<string,mixed>
     arguments = Neos.Fusion:DataStructure
 
     renderer = afx`

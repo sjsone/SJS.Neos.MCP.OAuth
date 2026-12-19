@@ -1,4 +1,5 @@
 prototype(SJS.Neos.MCP.OAuth:Module.Component.OAuthClient.TokenRow) < prototype(Neos.Fusion:Component) {
+    /// SJS\Neos\MCP\OAuth\Domain\Model\AccessToken
     token = null
 
     @private {

@@ -1,5 +1,7 @@
 prototype(SJS.Neos.MCP.OAuth:Module.OAuthClient.Action.New) < prototype(Neos.Fusion:Component) {
+    /// array<string,string>
     availableScopes = ${availableScopes}
+    /// Neos\Party\Domain\Model\AbstractParty|null
     party = ${party}
 
     renderer = afx`

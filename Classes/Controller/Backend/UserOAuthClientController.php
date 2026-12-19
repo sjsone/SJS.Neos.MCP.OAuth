@@ -95,11 +95,11 @@ class UserOAuthClientController extends ActionController
         }
 
         $clients = $this->clientRepository->findByParty($currentUser);
-        $clientData = [];
+        $clientEntries = [];
         foreach ($clients as $client) {
-            $clientData[] = $this->buildClientData($client);
+            $clientEntries[] = $this->buildClientEntry($client);
         }
 
-        $this->view->assign('clients', $clientData);
+        $this->view->assign('clients', $clientEntries);
     }
 }

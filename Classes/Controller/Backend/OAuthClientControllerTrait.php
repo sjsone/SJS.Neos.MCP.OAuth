@@ -14,6 +14,7 @@ use SJS\Neos\MCP\OAuth\Domain\Repository\AccessTokenRepository;
 use SJS\Neos\MCP\OAuth\Domain\Repository\AuthCodeRepository;
 use SJS\Neos\MCP\OAuth\Domain\Repository\ClientRepository;
 use SJS\Neos\MCP\OAuth\Domain\Repository\RefreshTokenRepository;
+use SJS\Neos\MCP\OAuth\Controller\Backend\OAuthClientController\ClientEntry;
 
 /**
  * Shared OAuth client CRUD actions for both admin and user controllers.
@@ -272,7 +273,7 @@ trait OAuthClientControllerTrait
         }
     }
 
-    protected function buildClientData(Client $client): array
+    protected function buildClientEntry(Client $client): ClientEntry
     {
         $tokens = $this->accessTokenRepository->findByClient($client);
         $activeCount = 0;
@@ -283,10 +284,11 @@ trait OAuthClientControllerTrait
                 $activeCount++;
             }
         }
-        return [
-            'client' => $client,
-            'activeTokenCount' => $activeCount,
-            'totalTokenCount' => $totalCount,
-        ];
+
+        return ClientEntry::create(
+            $client,
+            $activeCount,
+            $totalCount
+        );
     }
 }

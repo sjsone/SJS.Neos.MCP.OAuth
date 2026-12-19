@@ -1,9 +1,15 @@
 prototype(SJS.Neos.MCP.OAuth:Module.Component.OAuthClient.Edit) < prototype(Neos.Fusion:Component) {
+    /// SJS\Neos\MCP\OAuth\Domain\Model\Client
     client = null
+    /// array<string,string>
     availableScopes = null
+    /// array<string,int>
     checkedGrants = null
+    /// array<string,int>
     checkedScopes = null
-    cancelAction = 'index'
+    /// string
+    cancelAction = "index"
+    /// array<string,mixed>
     cancelArguments = Neos.Fusion:DataStructure
 
     renderer = afx`
@@ -15,13 +21,26 @@ prototype(SJS.Neos.MCP.OAuth:Module.Component.OAuthClient.Edit) < prototype(Neos
 
                 <div style="margin-bottom: 1em;">
                     <label for="name">Name</label><br />
-                    <input type="text" id="name" name="moduleArguments[name]" value={props.client.name} required="required" style="width: 300px;" />
+                    <input
+                        type="text"
+                        id="name"
+                        name="moduleArguments[name]"
+                        value={props.client.name}
+                        required="required"
+                        style="width: 300px;"
+                    />
                 </div>
 
                 <div style="margin-bottom: 1em;">
                     <label>Client ID</label><br />
                     <code style="font-size: 1.1rem; padding: 4px 8px;">{props.client.clientId}</code>
-                    <button title="Copy the client ID to the clipboard" type="button" class="neos-button neos-button-primary" style="margin-left: 0.5em;" onclick={"navigator.clipboard.writeText('"+props.client.clientId+"')"}>
+                    <button
+                        title="Copy the client ID to the clipboard"
+                        type="button"
+                        class="neos-button neos-button-primary"
+                        style="margin-left: 0.5em;"
+                        onclick={"navigator.clipboard.writeText('"+props.client.clientId+"')"}
+                    >
                         <i class="fa-solid fa-copy"></i>
                     </button>
                 </div>
@@ -34,15 +53,33 @@ prototype(SJS.Neos.MCP.OAuth:Module.Component.OAuthClient.Edit) < prototype(Neos
                 <div style="margin-bottom: 1em;">
                     <label>Grant Types</label><br />
                     <label style="margin-right: 1em;">
-                        <input type="checkbox" name="moduleArguments[grants][]" value="authorization_code" @if.hasAuthCode={props.checkedGrants.authorization_code} checked="checked" />
+                        <input
+                            type="checkbox"
+                            name="moduleArguments[grants][]"
+                            value="authorization_code"
+                            @if.hasAuthCode={props.checkedGrants.authorization_code}
+                            checked="checked"
+                        />
                         Authorization Code
                     </label>
                     <label style="margin-right: 1em;">
-                        <input type="checkbox" name="moduleArguments[grants][]" value="refresh_token" @if.hasRefresh={props.checkedGrants.refresh_token} checked="checked" />
+                        <input
+                            type="checkbox"
+                            name="moduleArguments[grants][]"
+                            value="refresh_token"
+                            @if.hasRefresh={props.checkedGrants.refresh_token}
+                            checked="checked"
+                        />
                         Refresh Token
                     </label>
                     <label>
-                        <input type="checkbox" name="moduleArguments[grants][]" value="client_credentials" @if.hasCC={props.checkedGrants.client_credentials} checked="checked" />
+                        <input
+                            type="checkbox"
+                            name="moduleArguments[grants][]"
+                            value="client_credentials"
+                            @if.hasCC={props.checkedGrants.client_credentials}
+                            checked="checked"
+                        />
                         Client Credentials
                     </label>
                 </div>
@@ -51,7 +88,11 @@ prototype(SJS.Neos.MCP.OAuth:Module.Component.OAuthClient.Edit) < prototype(Neos
                     <label>Scopes</label><br />
                     <Neos.Fusion:Loop items={props.availableScopes} itemName="scope" itemKey="scopeId">
                         <label style="margin-right: 1em;">
-                            <SJS.Neos.MCP.OAuth:Module.Component.OAuthClient.ScopeCheckbox scopeId={scopeId} scopeLabel={scope} checked={props.checkedScopes[scopeId]} />
+                            <SJS.Neos.MCP.OAuth:Module.Component.OAuthClient.ScopeCheckbox
+                                scopeId={scopeId}
+                                scopeLabel={scope}
+                                checked={props.checkedScopes[scopeId]}
+                            />
                         </label>
                     </Neos.Fusion:Loop>
                 </div>
@@ -61,7 +102,11 @@ prototype(SJS.Neos.MCP.OAuth:Module.Component.OAuthClient.Edit) < prototype(Neos
         <div class="neos-footer">
             <button type="submit" form="edit-oauth-client-form" class="neos-button neos-button-primary">Save</button>
             <a class="neos-button">
-                <Neos.Fusion:ActionUri @path="attributes.href" action={props.cancelAction} arguments={props.cancelArguments} />
+                <Neos.Fusion:ActionUri
+                    @path="attributes.href"
+                    action={props.cancelAction}
+                    arguments={props.cancelArguments}
+                />
                 Cancel
             </a>
         </div>

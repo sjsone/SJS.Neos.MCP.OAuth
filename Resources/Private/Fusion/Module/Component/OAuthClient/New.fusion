@@ -1,5 +1,7 @@
 prototype(SJS.Neos.MCP.OAuth:Module.Component.OAuthClient.New) < prototype(Neos.Fusion:Component) {
+    /// array<string,string>
     availableScopes = null
+    /// Neos\Party\Domain\Model\AbstractParty|null
     party = null
 
     renderer = afx`
@@ -11,11 +13,22 @@ prototype(SJS.Neos.MCP.OAuth:Module.Component.OAuthClient.New) < prototype(Neos.
             <form id="new-oauth-client-form" method="post">
                 <Neos.Fusion:ActionUri @path="attributes.action" action="create" />
                 <input type="hidden" name="__csrfToken" value={Security.csrfToken()} />
-                <input @if.hasParty={!!props.party} type="hidden" name="moduleArguments[party][__identity]" value={props.party.Persistence_Object_Identifier} />
+                <input
+                    @if.hasParty={!!props.party}
+                    type="hidden"
+                    name="moduleArguments[party][__identity]"
+                    value={props.party.Persistence_Object_Identifier}
+                />
 
                 <div style="margin-bottom: 1em;">
                     <label for="name">Name</label><br />
-                    <input type="text" id="name" name="moduleArguments[name]" required="required" style="width: 300px;" />
+                    <input
+                        type="text"
+                        id="name"
+                        name="moduleArguments[name]"
+                        required="required"
+                        style="width: 300px;"
+                    />
                 </div>
 
                 <div style="margin-bottom: 1em;">
@@ -26,11 +39,21 @@ prototype(SJS.Neos.MCP.OAuth:Module.Component.OAuthClient.New) < prototype(Neos.
                 <div style="margin-bottom: 1em;">
                     <label>Grant Types</label><br />
                     <label style="margin-right: 1em;">
-                        <input type="checkbox" name="moduleArguments[grants][]" value="authorization_code" checked="checked" />
+                        <input
+                            type="checkbox"
+                            name="moduleArguments[grants][]"
+                            value="authorization_code"
+                            checked="checked"
+                        />
                         Authorization Code
                     </label>
                     <label style="margin-right: 1em;">
-                        <input type="checkbox" name="moduleArguments[grants][]" value="refresh_token" checked="checked" />
+                        <input
+                            type="checkbox"
+                            name="moduleArguments[grants][]"
+                            value="refresh_token"
+                            checked="checked"
+                        />
                         Refresh Token
                     </label>
                     <label>

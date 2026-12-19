@@ -1,5 +1,5 @@
 prototype(SJS.Neos.MCP.OAuth:Module.UserOAuthClient.Action.Index) < prototype(Neos.Fusion:Component) {
-
+    /// array<SJS\Neos\MCP\OAuth\Controller\Backend\OAuthClientController\ClientEntry>
     clients = ${clients}
 
     renderer = afx`

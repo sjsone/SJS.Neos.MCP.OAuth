@@ -1,4 +1,5 @@
 prototype(SJS.Neos.MCP.OAuth:Module.Component.OAuthClient.ClientRow) < prototype(Neos.Fusion:Component) {
+    /// SJS\Neos\MCP\OAuth\Controller\Backend\OAuthClientController\ClientEntry
     entry = null
 
     @private {
@@ -6,6 +7,7 @@ prototype(SJS.Neos.MCP.OAuth:Module.Component.OAuthClient.ClientRow) < prototype
             action = "edit"
             arguments = ${{client: entry.client}}
         }
+
         tokensUri = Neos.Fusion:ActionUri {
             action = "tokens"
             arguments = ${{client: entry.client}}
@@ -13,8 +15,7 @@ prototype(SJS.Neos.MCP.OAuth:Module.Component.OAuthClient.ClientRow) < prototype
 
         clientId = ${props.entry.client.clientId}
         clientIdLength = ${String.length(private.clientId)}
-        clientIdPreview = ${private.clientIdLength > 16 ? String.substr(private.clientId, 0, 6) + "..." + String.substr(private.clientId, -6, 6) : private.clientId}
-
+        clientIdPreview = ${private.clientIdLength > 16 ? String.substr(private.clientId, 0, 6) + '...' + String.substr(private.clientId, -6, 6) : private.clientId}
         regenerateSecretModalId = ${'regenerate-secret-' + private.clientId}
         revokeAllTokensModalId = ${'revoke-all-tokens-' + private.clientId}
         deleteModalId = ${'delete-client-' + private.clientId}
@@ -29,7 +30,13 @@ prototype(SJS.Neos.MCP.OAuth:Module.Component.OAuthClient.ClientRow) < prototype
                 </a>
             </td>
             <td><code>{private.clientIdPreview}</code>
-                <button title="Copy the client ID to the clipboard" type="button" class="neos-button neos-button-primary" style="margin-left: 0.5em;" onclick={"navigator.clipboard.writeText('"+props.entry.client.clientId+"')"}>
+                <button
+                    title="Copy the client ID to the clipboard"
+                    type="button"
+                    class="neos-button neos-button-primary"
+                    style="margin-left: 0.5em;"
+                    onclick={"navigator.clipboard.writeText('"+props.entry.client.clientId+"')"}
+                >
                     <i class="fa-solid fa-copy"></i>
                 </button>
             </td>
@@ -47,19 +54,42 @@ prototype(SJS.Neos.MCP.OAuth:Module.Component.OAuthClient.ClientRow) < prototype
             </td>
             <td class="neos-action">
                 <div class="neos-pull-right">
-                    <a @if.hasTokens={private.hasTokens} title="Tokens" class="neos-button neos-button-info" href={private.tokensUri}>
+                    <a
+                        @if.hasTokens={private.hasTokens}
+                        title="Tokens"
+                        class="neos-button neos-button-info"
+                        href={private.tokensUri}
+                    >
                         <i class="fas fa-key icon-white"></i>
                     </a>
                     <a class="neos-button" title="Edit" href={private.editUri}>
                         <i class="fas fa-pencil icon-white"></i>
                     </a>
-                    <button type="button" title="Regen Secret" class="neos-button neos-button-warning" data-toggle="modal" href={'#' + private.regenerateSecretModalId}>
+                    <button
+                        type="button"
+                        title="Regen Secret"
+                        class="neos-button neos-button-warning"
+                        data-toggle="modal"
+                        href={'#' + private.regenerateSecretModalId}
+                    >
                         <i class="fa-solid fa-arrows-spin"></i>
                     </button>
-                    <button @if.hasTokens={private.hasTokens} type="button" title="Revoke all" class="neos-button neos-button-warning" data-toggle="modal" href={'#' + private.revokeAllTokensModalId}>
+                    <button
+                        @if.hasTokens={private.hasTokens}
+                        type="button"
+                        title="Revoke all"
+                        class="neos-button neos-button-warning"
+                        data-toggle="modal"
+                        href={'#' + private.revokeAllTokensModalId}
+                    >
                         <i class="fas fa-square-xmark icon-white"></i>
                     </button>
-                    <button type="button" class="neos-button neos-button-danger" data-toggle="modal" href={'#' + private.deleteModalId}>
+                    <button
+                        type="button"
+                        class="neos-button neos-button-danger"
+                        data-toggle="modal"
+                        href={'#' + private.deleteModalId}
+                    >
                         <i class="fas fa-trash icon-white"></i>
                     </button>
                 </div>

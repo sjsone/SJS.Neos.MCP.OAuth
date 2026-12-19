@@ -1,4 +1,5 @@
 prototype(SJS.Neos.MCP.OAuth:Module.UserOAuthClient.Action.New) < prototype(Neos.Fusion:Component) {
+    /// array<string,string>
     availableScopes = ${availableScopes}
 
     renderer = afx`
