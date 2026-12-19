@@ -85,9 +85,7 @@ class LeagueAccessToken implements AccessTokenEntityInterface
     }
 
     /**
-     * Return an opaque token string (the token identifier) instead of a JWT.
-     * The parent trait's __toString() generates a signed JWT, but we need
-     * opaque tokens consistent with ConnectionData.token format.
+     * Use the opaque identifier as the bearer token, matching ConnectionData.token.
      */
     public function __toString(): string
     {

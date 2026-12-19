@@ -76,20 +76,11 @@ class OAuthController extends ActionController
         $serverName = $this->oauthServerService->detectServerNameFromRequest($psrRequest);
         $settings = $this->oauthServerService->getSettingsForServer($serverName);
 
-        // Auto-register the client if it doesn't exist yet.
-        // This allows MCP clients to skip the explicit registration step
-        // when enableAutomaticClientRegistration is enabled.
         try {
             $this->autoRegisterClientIfMissing($psrRequest, $serverName, $settings);
             $server = $this->oauthServerService->getAuthorizationServer($serverName);
             $authRequest = $server->validateAuthorizationRequest($psrRequest);
 
-            // Check session-level tokens directly rather than
-            // $this->securityContext->getAccount(), because the
-            // PersistedUsernamePassword token has request patterns
-            // restricting it to Neos\Neos\Controller\*. This bypasses
-            // that filter — if any token in the session is already
-            // authenticated, we know the user is logged into the backend.
             $account = $this->getAuthenticatedAccountFromSession();
 
             if ($account === null) {
@@ -98,9 +89,6 @@ class OAuthController extends ActionController
                 $this->redirectToUri('/neos/login');
             }
 
-            // Attach the authenticated user's party to the client if it was
-            // auto-registered without one (e.g. created on-the-fly during
-            // the first authorization request).
             $this->attachPartyToClient($authRequest, $account);
 
             $userEntity = new LeagueUser($account->getAccountIdentifier());
@@ -108,9 +96,7 @@ class OAuthController extends ActionController
             $authRequest->setAuthorizationApproved(true);
 
             $response = $server->completeAuthorizationRequest($authRequest, new Psr7Response());
-            // The OAuth2 authorization code flow creates an AuthCode entity
-            // that must be persisted. Flow normally blocks Doctrine writes
-            // during GET (safe) requests — call persistAll() to allow it.
+            // Explicitly persist the auth code because Flow treats GET requests as read-only.
             $this->persistenceManager->persistAll();
             $this->redirectToUri((string) $response->getHeaderLine('Location'));
         } catch (OAuthServerException $e) {
@@ -123,13 +109,7 @@ class OAuthController extends ActionController
     }
 
     /**
-     * RFC 7591 — OAuth 2.0 Dynamic Client Registration.
-     *
-     * Accepts JSON body:
-     *   - redirect_uris (required): array of redirect URI strings
-     *   - client_name (optional): human-readable client name
-     *   - grant_types (optional): array of grant type strings
-     *   - scope (optional): space-separated scope string
+     * RFC 7591 dynamic client registration.
      */
     #[Flow\SkipCsrfProtection]
     public function registerAction(): string
@@ -206,10 +186,7 @@ class OAuthController extends ActionController
     }
 
     /**
-     * RFC 8414 — OAuth 2.0 Authorization Server Metadata.
-     *
-     * Used by MCP clients to discover the authorization, token, and
-     * registration endpoints, along with supported scopes and grant types.
+     * RFC 8414 authorization server metadata.
      */
     public function wellKnownAction(): string
     {
@@ -257,13 +234,7 @@ class OAuthController extends ActionController
     }
 
     /**
-     * Auto-register an OAuth client on-the-fly if it doesn't exist yet.
-     *
-     * When enableAutomaticClientRegistration is true, MCP clients can skip
-     * the explicit POST /oauth/mcp/register step. If a client_id in the
-     * authorization request is unknown and there is no existing client with
-     * that ID, a new Client is created from the request parameters (redirect_uri,
-     * scope) so that validateAuthorizationRequest() succeeds.
+     * Allow authorization requests to register unknown clients when automatic registration is enabled.
      */
     private function autoRegisterClientIfMissing(
         \Psr\Http\Message\ServerRequestInterface $psrRequest,
@@ -280,7 +251,6 @@ class OAuthController extends ActionController
             return;
         }
 
-        // Already exists — nothing to do
         $existing = $this->clientRepository->findOneByClientId($clientId);
         if ($existing !== null) {
             return;
@@ -288,8 +258,6 @@ class OAuthController extends ActionController
 
         $redirectUri = $params['redirect_uri'] ?? '';
 
-        // Derive a human-readable name from the redirect_uri host,
-        // e.g. "MCP Client (vscode.local)" or "MCP Client (127.0.0.1)"
         $host = $redirectUri !== '' ? parse_url($redirectUri, PHP_URL_HOST) : null;
         $clientName = $host !== null ? "MCP Client ({$host})" : 'Auto-registered MCP Client';
 
@@ -300,20 +268,12 @@ class OAuthController extends ActionController
         $client->setGrants($settings['defaultGrants'] ?? ['authorization_code', 'refresh_token']);
         $client->setScopes($this->scopeService->resolveAuthorizationScopes($params['scope'] ?? null, $settings));
 
-        // Do NOT set a client secret — the MCP client provided its own
-        // client_id and won't know our randomly generated secret.
-        // PKCE code_challenge provides the security for the authorization
-        // code flow. An empty secret hash means the token endpoint skips
-        // client_secret validation (see ClientRepository::validateClient()).
+        // Leave the secret empty: this public client authenticates through PKCE.
 
         $this->clientRepository->add($client);
         $this->persistenceManager->persistAll();
     }
 
-    /**
-     * Attach the authenticated user's party to an auto-registered client
-     * that was created without a party association.
-     */
     private function attachPartyToClient(
         \League\OAuth2\Server\RequestTypes\AuthorizationRequest $authRequest,
         \Neos\Flow\Security\Account $account
@@ -325,7 +285,7 @@ class OAuthController extends ActionController
 
         $client = $clientEntity->getWrappedClient();
         if ($client->getParty() !== null) {
-            return; // Already has a party
+            return;
         }
 
         $party = $this->partyRepository->findOneHavingAccount($account);
@@ -338,13 +298,7 @@ class OAuthController extends ActionController
     }
 
     /**
-     * Checks the session-level security tokens for an authenticated account,
-     * bypassing the request-pattern filtering that SecurityContext::getAccount()
-     * applies. This is needed because the Neos.Neos:Backend
-     * PersistedUsernamePassword token only matches Neos\Neos\Controller\*
-     * request patterns, and our OAuth controller lives in a different namespace.
-     *
-     * @return \Neos\Flow\Security\Account|null
+     * Read session tokens directly because the backend token's request pattern excludes this controller.
      */
     private function getAuthenticatedAccountFromSession(): ?\Neos\Flow\Security\Account
     {

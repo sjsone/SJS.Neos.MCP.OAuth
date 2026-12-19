@@ -5,19 +5,19 @@ declare(strict_types=1);
 namespace SJS\Neos\MCP\OAuth\Controller\Backend;
 
 use Neos\Flow\Annotations as Flow;
+use Neos\Flow\Configuration\ConfigurationManager;
 use Neos\Flow\Mvc\Controller\ActionController;
 use Neos\Flow\Persistence\PersistenceManagerInterface;
 use Neos\Fusion\View\FusionView;
 use Neos\Party\Domain\Model\AbstractParty;
 use Neos\Party\Domain\Repository\PartyRepository;
 use SJS\Neos\MCP\Domain\Repository\ConnectionDataRepository;
+use SJS\Neos\MCP\OAuth\Controller\Backend\OAuthClientController\PartyEntry;
 use SJS\Neos\MCP\OAuth\Domain\Model\Client;
 use SJS\Neos\MCP\OAuth\Domain\Repository\AccessTokenRepository;
 use SJS\Neos\MCP\OAuth\Domain\Repository\AuthCodeRepository;
 use SJS\Neos\MCP\OAuth\Domain\Repository\ClientRepository;
 use SJS\Neos\MCP\OAuth\Domain\Repository\RefreshTokenRepository;
-use Neos\Flow\Configuration\ConfigurationManager;
-use SJS\Neos\MCP\OAuth\Controller\Backend\OAuthClientController\PartyEntry;
 
 class OAuthClientController extends ActionController
 {
@@ -82,8 +82,6 @@ class OAuthClientController extends ActionController
             $this->redirect('index');
         }
     }
-
-    // —— Admin-only actions ———————————————————————————————————————————
 
     public function indexAction(): void
     {

@@ -4,10 +4,7 @@ SJS:
       server:
         mcp:
           oauth:
-            # Encryption key for the authorization server (opaque tokens).
-            # REQUIRED: Must be set to a hex-encoded string of at least 32 bytes
-            # (64 hex characters). Generate one with:
-            #   ./flow oauth:generateEncryptionKey
+            # Required: at least 64 hex characters. Generate with ./flow oauth:generateEncryptionKey.
             encryptionKey: null
 
             # Token TTLs
@@ -15,8 +12,7 @@ SJS:
             refreshTokenTTL: "P30D"
             authCodeTTL: "PT10M"
 
-            # Enable RFC 7591 Dynamic Client Registration.
-            # When enabled, MCP clients can auto-register themselves without manual setup.
+            # Allow clients to register automatically (RFC 7591 or during authorization).
             enableAutomaticClientRegistration: true
 
             # Default grant types assigned to auto-registered clients

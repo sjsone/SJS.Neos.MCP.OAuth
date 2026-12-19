@@ -7,7 +7,6 @@ namespace SJS\Neos\MCP\OAuth\Domain\Repository\League;
 use League\OAuth2\Server\Entities\ClientEntityInterface;
 use League\OAuth2\Server\Entities\ScopeEntityInterface;
 use League\OAuth2\Server\Repositories\ScopeRepositoryInterface;
-use Neos\Flow\Annotations as Flow;
 use SJS\Neos\MCP\OAuth\Domain\ValueObject\LeagueScope;
 
 class ScopeRepository implements ScopeRepositoryInterface
@@ -15,12 +14,7 @@ class ScopeRepository implements ScopeRepositoryInterface
     /** @var array<string,string> */
     protected array $scopeDefinitions = [];
 
-    /**
-     * Set scope definitions for a specific server.
-     * Called by OAuthServerService::buildScopeRepository().
-     *
-     * @param array<string,string> $definitions
-     */
+    /** @param array<string,string> $definitions */
     public function setScopeDefinitions(array $definitions): void
     {
         $this->scopeDefinitions = $definitions;

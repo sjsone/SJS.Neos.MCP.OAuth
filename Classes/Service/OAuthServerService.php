@@ -18,7 +18,6 @@ use SJS\Neos\MCP\OAuth\Domain\Repository\League\AuthCodeRepository;
 use SJS\Neos\MCP\OAuth\Domain\Repository\League\ClientRepository;
 use SJS\Neos\MCP\OAuth\Domain\Repository\League\RefreshTokenRepository;
 use SJS\Neos\MCP\OAuth\Domain\Repository\League\ScopeRepository;
-use SJS\Neos\MCP\OAuth\Service\OpaqueTokenValidator;
 
 #[Flow\Scope('singleton')]
 class OAuthServerService
@@ -47,11 +46,7 @@ class OAuthServerService
     /** @var array<string,ResourceServer> */
     private array $resourceServers = [];
 
-    /**
-     * Resolve the OAuth settings for a specific MCP server name.
-     *
-     * @return array<string,mixed>
-     */
+    /** @return array<string,mixed> */
     public function getSettingsForServer(string $serverName): array
     {
         $settings = $this->configurationManager->getConfiguration(
@@ -76,9 +71,6 @@ class OAuthServerService
         ];
     }
 
-    /**
-     * Create a ScopeRepository with scope definitions for a specific server.
-     */
     protected function buildScopeRepository(string $serverName): ScopeRepository
     {
         $settings = $this->getSettingsForServer($serverName);
@@ -122,10 +114,7 @@ class OAuthServerService
                 );
             }
 
-            // Generate an ephemeral RSA key pair for the League library's internal use.
-            // The actual token format is opaque (not JWT) because
-            // LeagueAccessToken::__toString() returns the token identifier,
-            // bypassing the JWT signing the trait would otherwise perform.
+            // League requires a signing key even though LeagueAccessToken emits opaque tokens.
             $privateKey = $this->createEphemeralPrivateKey();
 
             $server = new AuthorizationServer(
@@ -166,11 +155,7 @@ class OAuthServerService
     public function getResourceServer(string $serverName = 'mcp'): ResourceServer
     {
         if (!isset($this->resourceServers[$serverName])) {
-            // Generate an ephemeral public key for the ResourceServer constructor.
-            // The actual validation is performed by OpaqueTokenValidator, which
-            // looks up opaque tokens in the repository instead of verifying JWT
-            // signatures. The public key is stored but never used because the
-            // custom validator is not a BearerTokenValidator.
+            // League requires a public key; OpaqueTokenValidator validates tokens via the repository.
             $keyPair = $this->generateEphemeralKeyPair();
 
             $this->resourceServers[$serverName] = new ResourceServer(
@@ -183,28 +168,13 @@ class OAuthServerService
         return $this->resourceServers[$serverName];
     }
 
-    /**
-     * Generate an ephemeral RSA private key for the AuthorizationServer.
-     *
-     * The AuthorizationServer constructor requires a CryptKey, but with opaque
-     * tokens the private key is never used for JWT signing (LeagueAccessToken::__toString()
-     * returns the token identifier instead). An ephemeral key satisfies the
-     * constructor requirement without needing file-based RSA key management.
-     *
-     * @return CryptKey
-     */
     private function createEphemeralPrivateKey(): CryptKey
     {
         $keyPair = $this->generateEphemeralKeyPair();
         return new CryptKey($keyPair['private']);
     }
 
-    /**
-     * Generate an ephemeral RSA-2048 key pair, returning the PEM-encoded
-     * private and public keys.
-     *
-     * @return array{private: string, public: string}
-     */
+    /** @return array{private: string, public: string} */
     private function generateEphemeralKeyPair(): array
     {
         $keyResource = \openssl_pkey_new([
@@ -222,25 +192,20 @@ class OAuthServerService
     }
 
     /**
-     * Detect the server name from the current HTTP request.
-     *
-     * Checks query parameters, then the request URI path, falling back to 'mcp'.
+     * Prefer the server query parameter, then the OAuth path, falling back to mcp.
      */
     public function detectServerNameFromRequest(\Psr\Http\Message\ServerRequestInterface $psrRequest): string
     {
-        // Check query parameter first
         $params = $psrRequest->getQueryParams();
         if (!empty($params['server'])) {
             return $params['server'];
         }
 
-        // Check the request URI for pattern like /oauth/{serverName}/...
         $path = $psrRequest->getUri()->getPath();
         if (\preg_match('#/oauth/([^/]+)/#', $path, $matches)) {
             return $matches[1];
         }
 
-        // Default to 'mcp'
         return 'mcp';
     }
 }

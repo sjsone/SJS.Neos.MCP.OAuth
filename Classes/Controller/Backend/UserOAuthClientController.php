@@ -84,8 +84,6 @@ class UserOAuthClientController extends ActionController
         $this->redirect('index');
     }
 
-    // —— User-only actions ————————————————————————————————————————————
-
     public function indexAction(): void
     {
         $currentUser = $this->userService->getCurrentUser();

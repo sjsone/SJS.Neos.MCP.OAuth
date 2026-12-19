@@ -7,22 +7,12 @@ namespace SJS\Neos\MCP\OAuth\Controller\Backend;
 use Neos\Flow\Configuration\ConfigurationManager;
 use Neos\Fusion\View\FusionView;
 use Neos\Party\Domain\Model\AbstractParty;
-use SJS\Neos\MCP\Domain\Repository\ConnectionDataRepository;
+use SJS\Neos\MCP\OAuth\Controller\Backend\OAuthClientController\ClientEntry;
 use SJS\Neos\MCP\OAuth\Domain\Model\AccessToken;
 use SJS\Neos\MCP\OAuth\Domain\Model\Client;
-use SJS\Neos\MCP\OAuth\Domain\Repository\AccessTokenRepository;
-use SJS\Neos\MCP\OAuth\Domain\Repository\AuthCodeRepository;
-use SJS\Neos\MCP\OAuth\Domain\Repository\ClientRepository;
-use SJS\Neos\MCP\OAuth\Domain\Repository\RefreshTokenRepository;
-use SJS\Neos\MCP\OAuth\Controller\Backend\OAuthClientController\ClientEntry;
 
 /**
- * Shared OAuth client CRUD actions for both admin and user controllers.
- *
- * The host class must inject: ClientRepository, AccessTokenRepository,
- * RefreshTokenRepository, AuthCodeRepository, ConnectionDataRepository,
- * ConfigurationManager; and implement authorizeClient(), resolveCreateParty(),
- * redirectAfterMutation(), getFusionPathPattern().
+ * Shared client actions; controllers provide repositories and configuration via injection.
  */
 trait OAuthClientControllerTrait
 {
@@ -49,8 +39,6 @@ trait OAuthClientControllerTrait
     abstract protected function authorizeClient(Client $client): void;
     abstract protected function resolveCreateParty(?AbstractParty $party): ?AbstractParty;
     abstract protected function redirectAfterMutation(?AbstractParty $party): void;
-
-    // —— Shared actions ——————————————————————————————————————————————
 
     public function newAction(?AbstractParty $party = null): void
     {
@@ -252,8 +240,6 @@ trait OAuthClientControllerTrait
 
         $this->redirectAfterMutation($client->getParty());
     }
-
-    // —— Helpers ———————————————————————————————————————————————————————
 
     private function revokeToken(AccessToken $token): void
     {

@@ -10,11 +10,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use SJS\Neos\MCP\OAuth\Domain\Repository\League\AccessTokenRepository;
 
 /**
- * Validates opaque OAuth2 access tokens by looking them up in the
- * AccessToken repository, without requiring JWT cryptographic verification.
- *
- * Used by the ResourceServer when tokens are opaque (non-JWT) random
- * strings stored in the database.
+ * Validates opaque access tokens against persisted token state.
  */
 class OpaqueTokenValidator implements AuthorizationValidatorInterface
 {
@@ -38,7 +34,6 @@ class OpaqueTokenValidator implements AuthorizationValidatorInterface
             throw OAuthServerException::accessDenied('Access token could not be parsed');
         }
 
-        // Look up the token entity by its opaque identifier
         $tokenEntity = $this->accessTokenRepository->findByIdentifier($token);
 
         if ($tokenEntity === null) {
@@ -53,8 +48,7 @@ class OpaqueTokenValidator implements AuthorizationValidatorInterface
             throw OAuthServerException::accessDenied('Access token has expired');
         }
 
-        // Return the request with attributes that the rest of the
-        // application expects (same keys as JWT BearerTokenValidator)
+        // Preserve the request attributes provided by League's BearerTokenValidator.
         return $request
             ->withAttribute('oauth_access_token_id', $token)
             ->withAttribute('oauth_client_id', $tokenEntity->getClient()->getClientId())
